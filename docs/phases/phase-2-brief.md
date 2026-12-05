@@ -1,0 +1,41 @@
+# Brief Phase 2 : authentification et profils
+
+**Agent responsable** : `developer` · **En parallèle** : `qa-engineer` écrit les tests dans `backend/tests/` à partir du contrat ci-dessous (pas du code) · **Revue** : `security-reviewer` (Opus) sur le diff de la phase.
+**Prérequis** : Phase 1 validée (schéma `users` / `profiles` en place, `make test` vert).
+
+## À lire
+- `docs/ARCHITECTURE.md` : section 0 (2FA, vérification e-mail, reset mot de passe **hors MVP**), sections 1 (Sanctum SPA), 5 (endpoints auth / me) et 6 (sécurité).
+
+## Contrat d'API (figé avant de coder)
+| Méthode | Route | Succès | Erreurs |
+|---|---|---|---|
+| GET | `/sanctum/csrf-cookie` | 204 + cookie `XSRF-TOKEN` | |
+| POST | `/api/v1/auth/register` | 201 `{user}` + session ouverte | 422 validation |
+| POST | `/api/v1/auth/login` | 200 `{user}` | 422 message **générique** (« identifiants invalides »), 429 throttle, 423 compte verrouillé |
+| POST | `/api/v1/auth/logout` | 204 | 401 |
+| GET | `/api/v1/me` | 200 `{user, profile}` | 401 |
+| PUT | `/api/v1/me/profile` | 200 | 422 ; champs hors liste blanche **ignorés** |
+| PUT | `/api/v1/me/password` | 204 | 422 si mot de passe actuel faux |
+
+## Exigences
+- Sanctum **mode SPA** (cookie de session `HttpOnly`, `SameSite=Lax`, CSRF). `SANCTUM_STATEFUL_DOMAINS=localhost:8080`, `SESSION_DOMAIN` cohérent.
+- **CORS** : remplacer le `*` par défaut (`config/cors.php`) par l'origine du front uniquement, `supports_credentials=true` (point remonté par le QA en Phase 0).
+- Mots de passe : `Password::min(12)->letters()->mixedCase()->numbers()->uncompromised()` (si l'appel réseau `uncompromised` est indisponible en test, le désactiver en env testing seulement, et le dire).
+- Hash Argon2id (`config/hashing.php`).
+- Régénération de la session au login, invalidation au logout et au changement de mot de passe.
+- Throttle : login 5/min par (IP + e-mail) et 20/min par IP ; register 3/min par IP ; 429 au-delà.
+- Verrouillage temporaire après 10 échecs (statut `locked` + délai), audité.
+- `AuditLogger` minimal (interface stable, enrichie en Phase 5) : `auth.registered`, `auth.login_succeeded`, `auth.login_failed` (sans le mot de passe ; e-mail haché ou masqué), `auth.logout`, `auth.password_changed`.
+- `$fillable` : jamais `role`, `status`, `balance`. `role` absent de toute réponse publique sauf `/me`.
+- Messages d'erreur identiques que l'e-mail existe ou non (anti-énumération), à l'inscription comme à la connexion.
+
+## Hors périmètre
+Portefeuilles, transferts, frontend (sauf si demandé), 2FA, reset mot de passe, vérification e-mail.
+
+## Validation (preuves exigées : commande + sortie)
+- `docker compose exec -T app php artisan test --filter=Auth` vert, couvrant au minimum : inscription nominale / e-mail déjà pris (réponse non énumérante) / mot de passe faible ; login OK / faux mot de passe / e-mail inconnu (même réponse) ; 6e tentative → 429 ; logout invalide la session ; `/me` sans session → 401 ; mass assignment de `role` ignoré ; changement de mot de passe exige l'ancien ; événements d'audit écrits.
+- `make lint` vert ; `make test` complet vert (non-régression).
+- `curl` : `/sanctum/csrf-cookie` puis login avec `X-XSRF-TOKEN` → 200 via nginx (localhost:8080).
+
+## Rapport attendu (court)
+Fichiers créés/modifiés, écarts au contrat et pourquoi, commandes et résultats réels, points ouverts.

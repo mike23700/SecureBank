@@ -335,6 +335,9 @@ docs/ARCHITECTURE.md, présente-moi un résumé et attends mon accord.</pre>
   <tr><td>Description d'agent vague.</td><td>Dire quand l'utiliser ; sinon il n'est jamais appelé.</td></tr>
   <tr><td>Tout faire en une fois.</td><td>Phases courtes, validées par des tests.</td></tr>
   <tr><td>Un LLM pour surveiller un autre LLM, sans plus.</td><td>Ajouter hooks, permissions et tests automatisés.</td></tr>
+  <tr><td>Agent arrêté, mais son <code>docker build</code> continue en arrière-plan.</td><td>Après un arrêt, vérifier <code>ps aux | grep "docker compose build"</code> ; lancer les longues commandes au premier plan ou les confier à l'humain.</td></tr>
+  <tr><td>Build Docker interminable « malgré un bon réseau ».</td><td>Mesurer avant d'accuser le réseau. Ex. : <code>pdo_pgsql</code> sur Alpine tire clang/LLVM ; une base Debian évite des centaines de Mo.</td></tr>
+  <tr><td>Agent coupé par une erreur API (timeout).</td><td>Reprendre l'agent plutôt que tout relancer ; derrière un proxy, augmenter <code>API_TIMEOUT_MS</code>.</td></tr>
 </table>
 <p style="margin-top:16pt;color:var(--muted);font-size:8.5pt">Les noms de commandes et de champs correspondent à Claude Code en décembre 2026 ; vérifiez la documentation officielle (code.claude.com/docs) si une commande a changé.</p>
 

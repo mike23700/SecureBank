@@ -7,6 +7,14 @@ Architecture détaillée : `docs/ARCHITECTURE.md` (à lire avant toute implémen
 Laravel (API, `backend/`) · PostgreSQL · Redis · Vue.js (`frontend/`) · Docker Compose · PHPUnit.
 Le PHP local est trop ancien : **toute commande PHP/Composer/Artisan passe par Docker** (`docker compose exec app ...`).
 
+## Commandes
+- `make up` / `make down` : démarrer / arrêter (API sur http://localhost:8080/api/v1/health)
+- `make test` : PHPUnit dans le conteneur, sur PostgreSQL `securebank_test`
+- `make lint` : Pint (un hook le lance aussi après chaque édition PHP)
+- `make migrate` : migrations ; `make sh` : shell dans le conteneur app
+- Frontend : `cd frontend && npm test && npm run build` (Node 20 local)
+- Ne lance pas de `docker build` en arrière-plan sans le surveiller : un agent arrêté peut laisser le build tourner.
+
 ## Rôle de l'agent principal : orchestrateur
 1. `architect` analyse et planifie → l'utilisateur valide le plan.
 2. `database-engineer` (schéma) puis `developer` (API / frontend) implémentent.
