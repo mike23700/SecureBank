@@ -4,6 +4,41 @@
 > Vérifié : le dépôt est vide. PHP 7.4 et Composer 1.10 sont présents en local. Tout s'exécute donc dans Docker.
 > Je n'ai pas relu de code, puisqu'il n'y en a pas. Les versions ci-dessous sont des choix à valider avec `docker compose run composer show` en Phase 0.
 
+## 0. Décisions validées par l'utilisateur (2026-12-05)
+
+Ces décisions **priment** sur les hypothèses des sections suivantes.
+
+| # | Question | Décision |
+|---|---|---|
+| 1 | Versions | Laravel 12, PHP 8.3, PostgreSQL 16 (à épingler en Phase 0). |
+| 2 | Devises | **Multi-devises** fictives (EUR, USD, XAF au départ). |
+| 3 | Bénéficiaire | Désigné par **e-mail**. |
+| 4 | Fonds initiaux | **Dépôt fictif** (pas de crédit automatique à l'inscription). |
+| 5 | 2FA, vérification e-mail, reset mot de passe | **Hors MVP**. |
+| 6 | CI | À confirmer (GitHub Actions proposé). |
+
+### Conséquences sur la conception
+
+**Multi-devises**
+- Table `currencies` : `code` CHAR(3) PK, `name`, `minor_unit` SMALLINT (2 pour EUR/USD, 0 pour XAF), `active`. Les montants restent des `BIGINT` en **unités mineures** de la devise du portefeuille ; `Money` porte la devise et refuse toute opération entre devises différentes sans conversion explicite.
+- Chaque portefeuille a une devise fixe (`wallets.currency` FK vers `currencies`), non modifiable après création.
+- Table `exchange_rates` : `base`, `quote`, `rate` NUMERIC(20,10), `valid_from`, UNIQUE (`base`, `quote`, `valid_from`). Taux **fictifs**, saisis par seeder ou par l'admin (audit obligatoire).
+- Transfert entre devises différentes : le taux en vigueur est lu **dans la transaction**, puis figé sur la ligne `transfers` (`source_amount`, `source_currency`, `destination_amount`, `destination_currency`, `exchange_rate`). Arrondi : **vers le bas** au profit de la banque (règle unique, documentée, testée). Les écritures ledger restent équilibrées **par devise** via un portefeuille système de change par devise (débit utilisateur en EUR ↔ crédit change EUR ; débit change USD ↔ crédit utilisateur USD).
+- Les limites (`transaction_limits`, `daily_usage`) sont exprimées dans une **devise de référence** (EUR) ; la conversion utilise le même taux figé.
+- Dashboard : soldes par devise + total converti en devise de référence (indicatif, taux du jour).
+
+**Bénéficiaire par e-mail**
+- `POST /transfers` reçoit `recipient_email` + `destination_currency` (ou rien : premier portefeuille actif du bénéficiaire dans la devise source, sinon erreur).
+- **Anti-énumération** : la réponse est identique (même code, même message, temps de réponse comparable) que l'e-mail existe ou non ; aucun nom complet n'est révélé avant confirmation (masquage type `j***@exemple.com`). Throttle dédié sur cette résolution.
+
+**Dépôt fictif**
+- `POST /wallets/{wallet}/deposits` (en-tête `Idempotency-Key` obligatoire) : crédite le portefeuille depuis un **portefeuille système « banque »** par devise (seul portefeuille autorisé à avoir un solde négatif : exclu du `CHECK` via `is_system`, ou contrainte séparée).
+- Plafonds : par dépôt et par jour (ex. 1 000 unités de la devise, 5 dépôts/jour), audités.
+- Même moteur que les transferts (transaction, verrous ordonnés, ledger, audit) : un dépôt est un transfert `banque → utilisateur` de type `deposit`.
+- Bannière UI « Argent fictif » sur le formulaire de dépôt.
+
+**Hors MVP** : 2FA, vérification d'e-mail, réinitialisation du mot de passe (Mailpit reste utile pour les notifications).
+
 ## 1. Résumé et hypothèses
 
 **Résumé.** Le projet est un monorepo `backend/` (API Laravel), `frontend/` (SPA Vue) et `docker/`. Le backend repose sur un **ledger à double entrée** et un solde dénormalisé protégé par `CHECK`. Les transferts s'exécutent dans une transaction PostgreSQL avec `SELECT ... FOR UPDATE` dans un ordre déterministe, plus une clé d'idempotence. Redis sert au cache, aux verrous de confort et au rate limiting. La vérité reste en base.
