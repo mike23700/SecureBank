@@ -29,6 +29,15 @@
 - `$fillable` : jamais `role`, `status`, `balance`. `role` absent de toute réponse publique sauf `/me`.
 - Messages d'erreur identiques que l'e-mail existe ou non (anti-énumération), à l'inscription comme à la connexion.
 
+## Préalables (reportés de la revue sécurité Phase 1, à faire en premier, par `database-engineer`)
+- **N7** : trigger `BEFORE DELETE ON wallets WHEN (OLD.is_system)` → exception ; vérifier aussi que les portefeuilles `exchange` sont `active` lors d'une conversion. Test + mutation.
+
+## Contraintes héritées de la Phase 1
+- L'application se connecte avec `securebank_app_login` (ni superuser, ni propriétaire) : aucune migration ni DDL à l'exécution ; toute nouvelle table passe par une migration exécutée avec le compte migrateur (`make migrate`).
+- Les tests métier tournent avec le compte applicatif ; seuls les tests de schéma utilisent `RunsAsSchemaOwner`.
+- `transfers`, `ledger_entries`, `audit_logs`, `exchange_rates` sont append-only : l'`AuditLogger` ne fait que des INSERT et doit respecter le chaînage (`prev_hash` unique, genèse unique) sous verrou (advisory lock) pour éviter les fourches.
+- Les e-mails sont normalisés en minuscules **avant** insertion et recherche (le CHECK `email = lower(email)` renverrait sinon une erreur 500).
+
 ## Hors périmètre
 Portefeuilles, transferts, frontend (sauf si demandé), 2FA, reset mot de passe, vérification e-mail.
 

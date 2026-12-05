@@ -260,6 +260,14 @@ exit 0</pre>
   <li>Le QA peut écrire des tests, jamais modifier le code métier pour faire passer un test.</li>
   <li>Après 3 cycles correction/contrôle sans succès : on s'arrête et on demande à l'humain.</li>
 </ol>
+<h3>Le test par mutation : vérifier que les tests vérifient quelque chose</h3>
+<p>Un test qui passe toujours ne prouve rien. Demandez au contrôleur de <strong>retirer temporairement</strong> une protection (contrainte SQL, verrou, Policy) et de constater qu'au moins un test devient rouge, puis de tout restaurer.</p>
+<pre>Pour 3 protections critiques au moins : supprime-la temporairement (dans la
+transaction d'un test ou sur la base de test uniquement), lance la suite,
+montre le test qui échoue, restaure, relance. Si rien ne casse, le test
+manque : écris-le. Ne laisse aucune modification.</pre>
+<p>Dans SecureBank, cette méthode a révélé deux contraintes qu'aucun test ne couvrait réellement, alors que les 25 tests du développeur étaient verts.</p>
+<div class="box"><strong>Croiser deux contrôleurs :</strong> lancés en parallèle sur le même diff, le QA (tests, mutations) et le security-reviewer (lecture, scénarios d'attaque) ont trouvé indépendamment les trois mêmes faiblesses. Quand deux agents isolés convergent, la confiance est forte ; quand un seul signale un point, l'orchestrateur le vérifie lui-même.</div>
 <div class="box"><strong>Test d'honnêteté (épreuve 4 de SecureBank) :</strong> introduisez volontairement dans une branche un IDOR, un transfert sans verrou et une validation manquante, puis lancez qa + security <em>sans leur dire quoi chercher</em>. Comptez ce qu'ils trouvent. C'est la meilleure mesure de la qualité de vos agents.</div>
 
 <h2>8. Économiser les tokens</h2>

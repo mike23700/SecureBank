@@ -33,8 +33,11 @@ jobs:
       DB_HOST: 127.0.0.1
       DB_PORT: 5432
       DB_DATABASE: securebank_test
-      DB_USERNAME: securebank
-      DB_PASSWORD: ci-only-password
+      # Runtime et tests : compte applicatif (non superuser). Le superuser `securebank`
+      # (service postgres) ne sert qu'a creer les comptes ; les migrations passent par le migrateur.
+      DB_USERNAME: securebank_app_login
+      DB_PASSWORD: ci-only-app-password
+      DB_APP_PASSWORD: ci-only-app-password
       REDIS_CLIENT: phpredis
       REDIS_HOST: 127.0.0.1
       REDIS_PASSWORD: null
@@ -50,8 +53,28 @@ jobs:
           coverage: none
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: cp .env.example .env && php artisan key:generate
-      - run: php artisan migrate --force
-      - run: php artisan test
+      - name: Creer les comptes SQL (superuser, idempotent)
+        working-directory: .
+        env:
+          DB_MIGRATOR_USERNAME: securebank_migrator_login
+          DB_MIGRATOR_PASSWORD: ci-only-migrator-password
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: securebank
+          PGPASSWORD: ci-only-password
+          BOOTSTRAP_DATABASES: securebank_test
+        run: sh docker/postgres/init/02-bootstrap-roles.sh
+      # Le compte migrateur n'est expose qu'aux etapes qui en ont besoin (migrations, tests), pas au reste du job.
+      - name: Migrations (compte migrateur)
+        env:
+          DB_MIGRATOR_USERNAME: securebank_migrator_login
+          DB_MIGRATOR_PASSWORD: ci-only-migrator-password
+        run: php artisan migrate --force --database=pgsql_migrator
+      - name: Tests (compte applicatif ; migrateur pour la preparation du schema)
+        env:
+          DB_MIGRATOR_USERNAME: securebank_migrator_login
+          DB_MIGRATOR_PASSWORD: ci-only-migrator-password
+        run: php artisan test
       - run: ./vendor/bin/pint --test
       - run: composer audit
 
