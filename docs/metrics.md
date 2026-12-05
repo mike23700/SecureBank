@@ -16,6 +16,13 @@ Les tokens sont ceux du sous-agent seul (hors agent principal), tels que rapport
 | 1 | qa-engineer (sonnet) | Recontrôle cycle 1 (reprise) | +15 k | 43 s | 4 | ✅ mutations sur 3 nouvelles protections |
 | 1 | security-reviewer (opus) | Recontrôle cycle 1 (reprise) | +34 k | 2 min 10 | 20 | ⚠️ 5/7 corrigés, 2 partiels, 4 nouveaux problèmes (dont compte migrateur exposé au runtime) |
 | 1 | database-engineer (sonnet) | Corrections cycle 2 (reprise) : N1-N4, S3 | +57 k (229 k cumulés) | 28 min | 56 | 71 tests verts, 10 mutations rouges |
+| 1 | security-reviewer (opus) | Recontrôle cycle 2 (reprise) | +23 k | 1 min 31 | 9 | ✅ Phase 1 clôturable ; N5 corrigé par l'orchestrateur, N6-N7 reportés |
+| 1 | qa-engineer (sonnet) | Recontrôle cycle 2 (reprise) | +14 k | 4 min 24 | 5 | ✅ |
+| **1** | **Total Phase 1** | | **≈ 560 k** | | | Dév. 78 k (14 %) · contrôle 280 k · correction 229 k |
+| 2 | database-engineer (sonnet) | N7 : protection des wallets système (000015) | 60 k | n/m | n/m | 4 tests verts ; a fait un rollback de 000016 sur la base de test pendant que le developer travaillait |
+| 2 | developer (sonnet) | API d'authentification (Sanctum SPA, verrouillage, audit) | 97 k | n/m | n/m | 104 tests verts |
+| 2 | security-reviewer (opus) | Audit authentification | 59 k | n/m | n/m | 8 findings (1 élevé : le 423 révèle le bon mot de passe) |
+| 2 | qa-engineer (sonnet) | Contrôle indépendant + mutations | 71 k | 12 min 06 | 21 | ⚠️ oracle temporel mesuré (0,48 s contre 0,26 s) ; +3 tests ; recoupe le finding A2 de la sécurité |
 
 n/m = non mesuré.
 
@@ -25,3 +32,5 @@ n/m = non mesuré.
 - Les longues opérations réseau/compilation (build Docker) sont mieux confiées à l'humain ou au premier plan qu'à un agent en arrière-plan.
 - Corriger coûte plus cher que construire : les corrections de sécurité de la Phase 1 (172 k) ont dépassé le développement initial (78 k). Un brief initial plus exigeant (compte non superuser, TRUNCATE, append-only) aurait évité un cycle.
 - Les nouveaux types d'agents ne sont chargés qu'au démarrage de la session : les créer avant de lancer la session, dans le dossier où elle tourne.
+- Deux agents en parallèle sur la même base de test se marchent dessus (Phase 2 : un rollback de l'un a supprimé la migration de l'autre). Parallélisme sûr = fichiers disjoints **et** ressources disjointes (base, ports, conteneurs).
+- QA et sécurité, sans se concerter, ont trouvé le même oracle temporel : quand deux contrôles indépendants convergent, le constat est solide ; quand ils divergent, chacun couvre un angle mort de l'autre.

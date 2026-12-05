@@ -338,6 +338,7 @@ docs/ARCHITECTURE.md, présente-moi un résumé et attends mon accord.</pre>
   <tr><td>Le contrôleur valide ce que dit le développeur.</td><td>Lui donner le diff, pas le résumé ; exiger des preuves.</td></tr>
   <tr><td>« Les tests passent » sans sortie.</td><td>Refuser ; exiger commande et résultat.</td></tr>
   <tr><td>Deux agents écrivent le même fichier.</td><td>Séquencer ou utiliser des worktrees.</td></tr>
+  <tr><td>Deux agents en parallèle partagent la même base de test (vécu : un rollback de l'un a supprimé la migration de l'autre).</td><td>Paralléliser seulement sur des ressources disjointes : fichiers, base, ports. Sinon, séquencer.</td></tr>
   <tr><td>CLAUDE.md de 500 lignes.</td><td>Déplacer le détail dans des Skills et <code>docs/</code>.</td></tr>
   <tr><td>Skill tiers installé sans lecture.</td><td>Toujours lire <code>SKILL.md</code> et scripts avant.</td></tr>
   <tr><td>Description d'agent vague.</td><td>Dire quand l'utiliser ; sinon il n'est jamais appelé.</td></tr>

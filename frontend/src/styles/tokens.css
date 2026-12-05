@@ -1,0 +1,99 @@
+/*
+ * SecureBank : design tokens.
+ * Direction : « relevé de compte » éditorial, style suisse.
+ * Base froide (encre) + accent chaud unique (ambre). Pas de violet, pas de dégradé « IA ».
+ * Les composants n'utilisent QUE ces variables (jamais de hex en dur).
+ */
+:root {
+  /* Encre (surfaces sombres) */
+  --ink-950: #0b111d;
+  --ink-900: #0e1626;
+  --ink-850: #121c2f;
+  --ink-800: #17233a;
+  --ink-700: #22314d;
+  --ink-600: #33456a;
+  --ink-500: #5a6e9c; /* bordures de contrôles : >= 3:1 (WCAG 1.4.11) */
+
+  /* Papier (texte clair) */
+  --paper-50: #f4f1ea;
+  --paper-200: #d9d4c8;
+  --paper-400: #a39e92;
+  --paper-500: #9a9588; /* >= 5,7:1 sur toutes les surfaces encre (était 4,26:1 sur ink-800) */
+
+  /* Accent ambre : action principale, focus */
+  --amber-400: #f0b452;
+  --amber-500: #e8a33d;
+  --amber-600: #c9851f;
+
+  /* Sémantique */
+  --credit: #5fbf8f; /* entrée d'argent */
+  --debit: #e8735a; /* sortie / erreur */
+  --warning: #e8c15a;
+
+  /* Rôles */
+  --color-bg: var(--ink-900);
+  --color-surface: var(--ink-850);
+  --color-surface-raised: var(--ink-800);
+  --color-border: var(--ink-700);
+  --color-border-strong: var(--ink-600);
+  --color-control-border: var(--ink-500);
+  --color-danger-bg: rgba(232, 115, 90, 0.12);
+  --color-amber-glow: rgba(232, 163, 61, 0.1);
+  --color-scrim: rgba(14, 22, 38, 0.85);
+  --color-text: var(--paper-50);
+  --color-text-muted: var(--paper-400);
+  --color-text-subtle: var(--paper-500);
+  --color-primary: var(--amber-500);
+  --color-primary-hover: var(--amber-400);
+  --color-on-primary: var(--ink-950);
+  --color-focus: var(--amber-400);
+  --color-danger: var(--debit);
+  --color-success: var(--credit);
+
+  /* Bandeau de démonstration (hauteur réservée dans les mises en page) */
+  --banner-h: 2rem;
+
+  color-scheme: dark;
+
+  /* Typographie */
+  --font-display: 'Instrument Serif', 'Times New Roman', serif;
+  --font-sans: 'IBM Plex Sans', 'Helvetica Neue', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2.25rem;
+  --text-display: clamp(2.75rem, 5.5vw, 4.75rem);
+
+  --tracking-label: 0.14em;
+
+  /* Espacements (densité 7 : 8 → 64) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Formes */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --border-hairline: 1px solid var(--color-border);
+
+  /* Mouvement */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+  }
+}

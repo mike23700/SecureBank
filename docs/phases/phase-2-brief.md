@@ -11,7 +11,7 @@
 |---|---|---|---|
 | GET | `/sanctum/csrf-cookie` | 204 + cookie `XSRF-TOKEN` | |
 | POST | `/api/v1/auth/register` | 201 `{user}` + session ouverte | 422 validation |
-| POST | `/api/v1/auth/login` | 200 `{user}` | 422 message **générique** (« identifiants invalides »), 429 throttle, 423 compte verrouillé |
+| POST | `/api/v1/auth/login` | 200 `{user}` | 422 message **générique** unique (« Identifiants invalides ou compte temporairement verrouillé. »), y compris compte verrouillé avec le bon mot de passe (**plus de 423**), 429 throttle, 400 si la requête n'a pas de session (origine hors front) |
 | POST | `/api/v1/auth/logout` | 204 | 401 |
 | GET | `/api/v1/me` | 200 `{user, profile}` | 401 |
 | PUT | `/api/v1/me/profile` | 200 | 422 ; champs hors liste blanche **ignorés** |
@@ -24,7 +24,9 @@
 - Hash Argon2id (`config/hashing.php`).
 - Régénération de la session au login, invalidation au logout et au changement de mot de passe.
 - Throttle : login 5/min par (IP + e-mail) et 20/min par IP ; register 3/min par IP ; 429 au-delà.
-- Verrouillage temporaire après 10 échecs (statut `locked` + délai), audité.
+- Verrouillage temporaire après 10 échecs (statut `locked` + délai), audité. Pendant le verrouillage : le vrai mot de passe n'est pas évalué (hash factice constant), la réponse est identique à des identifiants faux, le compteur n'est pas incrémenté et `locked_until` n'est pas prolongé ; compteur plafonné à 32767 (SMALLINT).
+  - Compromis DoS (un tiers peut verrouiller un compte en 10 échecs) : on garde 10 échecs / 15 min fixes. Le throttle (5/min par IP+e-mail, 20/min par IP) limite le rythme, le verrou ne se prolonge pas (pas de verrouillage permanent par un tiers), et un backoff progressif ou un déverrouillage par e-mail alourdirait le MVP sans e-mail transactionnel. À revoir en Phase 5 avec les alertes d'audit.
+- `uncompromised()` (HIBP) : timeout 2 s (`services.pwned_passwords.timeout`, env `PWNED_TIMEOUT`), échec ouvert si l'API est lente ou injoignable.
 - `AuditLogger` minimal (interface stable, enrichie en Phase 5) : `auth.registered`, `auth.login_succeeded`, `auth.login_failed` (sans le mot de passe ; e-mail haché ou masqué), `auth.logout`, `auth.password_changed`.
 - `$fillable` : jamais `role`, `status`, `balance`. `role` absent de toute réponse publique sauf `/me`.
 - Messages d'erreur identiques que l'e-mail existe ou non (anti-énumération), à l'inscription comme à la connexion.
